@@ -1,0 +1,426 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Flame, 
+  Beer, 
+  Coffee, 
+  Heart, 
+  MapPin, 
+  Clock, 
+  Award, 
+  ShoppingBag, 
+  CheckCircle, 
+  ExternalLink, 
+  Navigation as NavIcon,
+  ChevronRight,
+  Sparkles,
+  Info
+} from 'lucide-react';
+
+import { MenuItem, CartItem } from './types';
+import { MENU_ITEMS, SUPPLIERS } from './data';
+import { Navigation } from './components/Navigation';
+import { InteractiveStatus } from './components/InteractiveStatus';
+import { BakerySection } from './components/BakerySection';
+import { BrewerySection } from './components/BrewerySection';
+import { CafeSection } from './components/CafeSection';
+import { OrderSimulator } from './components/OrderSimulator';
+
+// Sourcing string paths for generated image assets since they are served via Vite
+const heroImg = '/src/assets/images/hero_old_fire_station_1781255416267.jpg';
+const bakeryImg = '/src/assets/images/sourdough_bakery_1781255434138.jpg';
+const beerImg = '/src/assets/images/lark_hill_beer_1781255450068.jpg';
+
+export default function App() {
+  // We default simulator to Friday 10:00 AM (Day 5) as the ideal morning counter moment!
+  const [selectedHour, setSelectedHour] = useState<number>(10);
+  const [selectedDay, setSelectedDay] = useState<number>(5);
+  
+  // Cart pre-orders state
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Load cart from localStorage on mount
+  useEffect(() => {
+    const savedCart = localStorage.getItem('firestation_cart');
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  // Sync cart shifts
+  const saveCart = (newCart: CartItem[]) => {
+    setCart(newCart);
+    localStorage.setItem('firestation_cart', JSON.stringify(newCart));
+  };
+
+  const handleAddToBag = (item: MenuItem) => {
+    const existing = cart.find((i) => i.item.id === item.id);
+    let updated: CartItem[];
+    if (existing) {
+      updated = cart.map((i) => 
+        i.item.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
+      );
+    } else {
+      updated = [...cart, { item, quantity: 1 }];
+    }
+    saveCart(updated);
+
+    // Cute quick confirmation Toast
+    setToastMessage(`✓ Added "${item.name}" to your collection bag!`);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 2500);
+  };
+
+  const handleUpdateQuantity = (itemId: string, delta: number) => {
+    const updated = cart.map((i) => {
+      if (i.item.id === itemId) {
+        const nextQty = i.quantity + delta;
+        return { ...i, quantity: Math.max(1, nextQty) };
+      }
+      return i;
+    });
+    saveCart(updated);
+  };
+
+  const handleRemoveItem = (itemId: string) => {
+    const updated = cart.filter((i) => i.item.id !== itemId);
+    saveCart(updated);
+  };
+
+  const handleClearCart = () => {
+    saveCart([]);
+  };
+
+  // Helper smooth custom scroll navigation
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(sectionId);
+    if (element) {
+      const headerOffset = 90;
+      const elementPosition = element.getBoundingClientRect().top;
+      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+      
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: 'smooth'
+      });
+    }
+  };
+
+  // Divide static products
+  const bakeryProducts = MENU_ITEMS.filter((item) => item.category === 'bakery');
+  const breweryProducts = MENU_ITEMS.filter((item) => item.category === 'brewery');
+  const cafeAndKitchenProducts = MENU_ITEMS.filter((item) => item.category === 'cafe' || item.category === 'kitchen');  return (
+    <div className="min-h-screen bg-[#120907] text-[#FBF7F4] font-sans selection:bg-[#D4A373] selection:text-[#120907]" id="main-application-frame">
+      
+      {/* Toast Notification Container with elegant amber flare */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            className="fixed bottom-6 right-6 z-50 bg-[#1B110E] text-[#FBF7F4] px-5 py-3.5 rounded-full shadow-xl border border-[#D4A373]/30 flex items-center gap-2.5 max-w-sm font-mono text-[11px] uppercase tracking-wider"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#D4A373] animate-ping flex-shrink-0" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Primary Sticky Header */}
+      <Navigation
+        selectedHour={selectedHour}
+        selectedDay={selectedDay}
+        cartCount={cart.reduce((ct, item) => ct + item.quantity, 0)}
+        onNavigate={scrollToSection}
+      />
+
+      {/* Main Structural Hero Banner mimicking the Pin Arches & Elegant Typography */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-[#1A110E] to-[#120907] py-16 lg:py-24 border-b border-[#3E2922]" id="hero-banner-section">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 relative z-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            {/* Left Column: Slipped text / Classic menu style */}
+            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+              
+              <div className="inline-flex items-center gap-2 px-3 py-1 border border-[#D4A373]/30 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#221512] text-[#D4A373] font-mono mx-auto lg:mx-0">
+                <Sparkles className="w-3.5 h-3.5 text-[#D4A373] animate-pulse" /> Salford Sourdough Association
+              </div>
+
+              {/* Editorial Header inspired by "ОЩУТИ ВКУС БОДРОСТИ" */}
+              <div className="space-y-3">
+                <p className="text-[11px] font-mono uppercase tracking-[0.25em] text-[#D4A373] font-black">THE CRAFT OF WARMTH & HEAT</p>
+                <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#FBF7F4] leading-[1.05]">
+                  An Old Fire <br className="hidden sm:inline" />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D4A373] via-[#E4B87D] to-[#FAF6F2]">Station House.</span>
+                </h1>
+              </div>
+
+              {/* Sleek Line Separator with Golden Orb */}
+              <div className="flex items-center justify-center lg:justify-start gap-4 py-2">
+                <div className="h-[1px] bg-[#D4A373]/20 w-16" />
+                <div className="w-1.5 h-1.5 rounded-full bg-[#D4A373] shadow-md shadow-[#D4A373]/40" />
+                <div className="h-[1px] bg-[#D4A373]/20 w-16" />
+              </div>
+
+              <p className="text-[#FAF6F2]/80 text-sm sm:text-base font-light leading-relaxed max-w-xl mx-auto lg:mx-0">
+                Located in the industrial heart of Salford, our historic Victorian engine station is now home to a slow-fermented hearth bakery, specialty coffee house, and the microtank taps of <strong className="text-[#D4A373] font-semibold">Lark Hill Brewery</strong>. Crafted in heritage stone blocks.
+              </p>
+
+              {/* Premium Floating Actions */}
+              <div className="pt-4 flex flex-wrap justify-center lg:justify-start gap-3">
+                <button
+                  onClick={() => scrollToSection('bakery-section')}
+                  className="px-6 py-3 bg-[#D4A373] hover:bg-[#FAF6F2] text-[#120907] text-[10px] font-mono font-bold uppercase tracking-widest rounded-full transition-all shadow-lg hover:shadow-[#D4A373]/10 transform hover:-translate-y-0.5"
+                  id="hero-jump-bakery"
+                >
+                  🌾 Artisan Bakery
+                </button>
+                <button
+                  onClick={() => scrollToSection('brewery-section')}
+                  className="px-6 py-3 bg-transparent border border-[#FAF6F2]/30 hover:border-[#D4A373] text-[#FAF6F2] hover:text-[#D4A373] text-[10px] font-mono font-bold uppercase tracking-widest rounded-full transition-all"
+                  id="hero-jump-brewery"
+                >
+                  🍻 Lark Hill Brewery
+                </button>
+                <button
+                  onClick={() => scrollToSection('order-simulator-section')}
+                  className="px-6 py-3 bg-[#1B110E] hover:bg-[#2A1D1A] border border-[#D4A373]/30 text-[#D4A373] text-[10px] font-mono font-bold uppercase tracking-widest rounded-full transition-all flex items-center gap-1.5 shadow-md"
+                  id="hero-jump-preorder"
+                >
+                  🐶 Canine social pass
+                </button>
+              </div>
+
+            </div>
+
+            {/* Right Column: Stunning Arched Framed Image from Pinterest Layout */}
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative w-full max-w-[340px] aspect-[4/5] p-3 border border-[#D4A373]/20 rounded-t-[180px] rounded-b-[40px] bg-[#1B110E]/40 shadow-2xl">
+                
+                {/* Decorative Inner Golden Arch */}
+                <div className="absolute inset-4 border border-dashed border-[#D4A373]/30 rounded-t-[165px] rounded-b-[30px] pointer-events-none z-10" />
+                
+                {/* Arch-clipped Image */}
+                <div className="w-full h-full overflow-hidden rounded-t-[160px] rounded-b-[25px] relative">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#120907]/70 via-transparent to-transparent z-10" />
+                  <img 
+                    src={heroImg} 
+                    alt="The Old Fire Station Bakery Counter"
+                    className="w-full h-full object-cover select-none scale-102 hover:scale-108 transition-transform duration-[4000ms]"
+                  />
+                  
+                  {/* Embedded elegant label inside the arch */}
+                  <div className="absolute bottom-6 left-0 right-0 text-center z-20">
+                    <span className="font-serif italic text-lg text-[#FBF7F4] drop-shadow-md">Est. 1903</span>
+                    <p className="text-[9px] font-mono uppercase tracking-[0.2em] text-[#D4A373] mt-1 font-bold">Salford Sourdough</p>
+                  </div>
+                </div>
+
+                {/* Aesthetic golden flower/star glyph badge floating */}
+                <div className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-[#120907] border border-[#D4A373]/40 flex items-center justify-center text-[10px] text-[#D4A373]">
+                  ✦
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          {/* Symmetrical Highlights Rail: "ЧТО ДЕЛАЕТ НАС ОСОБЕННЫМИ" (What Makes Us Special) */}
+          <div className="mt-20 pt-10 border-t border-[#3E2922] max-w-4xl mx-auto">
+            <p className="text-center text-[10px] font-mono uppercase tracking-[0.3em] text-[#D4A373] mb-8 font-black">WHAT MAKES US SPECIAL</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+              {[
+                { label: "Artisan Grains", desc: "36h Wild Sourdough", emoji: "🌾" },
+                { label: "Circular Brewing", desc: "No waste co-hops", emoji: "🍻" },
+                { label: "Direct Sourced", desc: "Huila ethical beans", emoji: "☕" },
+                { label: "Canine VIP Pass", desc: "Free sourdough treats", emoji: "🐾" }
+              ].map((hl, idx) => (
+                <div key={idx} className="space-y-2 group">
+                  <div className="w-11 h-11 mx-auto rounded-full border border-[#D4A373]/30 bg-[#1B110E] hover:border-[#D4A373] flex items-center justify-center transition-all shadow-sm">
+                    <span className="text-base">{hl.emoji}</span>
+                  </div>
+                  <div>
+                    <h4 className="font-serif text-sm font-semibold text-[#FBF7F4] group-hover:text-[#D4A373] transition-colors">{hl.label}</h4>
+                    <p className="text-[10px] font-mono text-[#FAF6F2]/65 font-medium mt-0.5">{hl.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Main content viewport wrapper */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 relative">
+        
+        {/* Dynamic simulation controller */}
+        <InteractiveStatus
+          selectedHour={selectedHour}
+          selectedDay={selectedDay}
+          onTimeChange={(hr, dy) => {
+            setSelectedHour(hr);
+            setSelectedDay(dy);
+          }}
+        />
+
+        {/* SECTION 1: Bakery */}
+        <BakerySection
+          items={bakeryProducts}
+          onAddToBag={handleAddToBag}
+          bakeryImage={bakeryImg}
+        />
+
+        {/* SECTION 2: Brewery */}
+        <BrewerySection
+          items={breweryProducts}
+          onAddToBag={handleAddToBag}
+          beerImage={beerImg}
+        />
+
+        {/* SECTION 3: Cafe & Kitchen Plates */}
+        <CafeSection
+          items={cafeAndKitchenProducts}
+          onAddToBag={handleAddToBag}
+        />
+
+        {/* SECTION 4: In-Memory / LocalStorage Order preselection and Pup social pass registration */}
+        <OrderSimulator
+          cart={cart}
+          onUpdateQuantity={handleUpdateQuantity}
+          onRemoveItem={handleRemoveItem}
+          onClearCart={handleClearCart}
+          selectedDay={selectedDay}
+        />
+
+        {/* SECTION 5: Sustainable Partnership & Suppliers Carousel */}
+        <section className="py-16 border-t border-[#3E2922]">
+          <div className="max-w-2xl mx-auto text-center mb-10">
+            <h3 className="font-serif text-3xl font-bold tracking-tight text-[#FAF6F2]">Salford Local Supply Circle</h3>
+            <p className="text-[#FAF6F2]/80 text-sm font-light mt-3 leading-relaxed">
+              We pledge to ensure 90% of our ingredient budgets stay within a 40-mile radius. We buy direct to guarantee ethical farming wages.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {SUPPLIERS.map((sup) => (
+              <div 
+                key={sup.name}
+                className="bg-[#1B110E] hover:bg-[#1B110E]/95 border border-[#D4A373]/20 hover:border-[#D4A373]/40 p-6 flex flex-col justify-between transition-all rounded-3xl shadow-xl"
+              >
+                <div>
+                  <span className="text-[9px] uppercase font-mono tracking-widest text-[#D4A373] font-bold border-b border-[#3E2922] pb-1 inline-block">{sup.location}</span>
+                  <h4 className="font-serif text-lg font-bold text-[#FAF6F2] tracking-tight mt-3">{sup.name}</h4>
+                  <p className="text-[10px] text-[#FAF6F2]/45 font-bold font-mono mt-1.5 uppercase tracking-wide">Supplies: {sup.supply}</p>
+                  <p className="text-xs text-[#FAF6F2]/75 mt-4 leading-relaxed font-light">{sup.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+      </main>
+
+      {/* Visual map, address and comprehensive static footer */}
+      <footer className="bg-[#0E0604] text-[#FAF6F2]/70 py-16 border-t border-[#3E2922]" id="global-footer">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-12 gap-12 text-sm">
+          
+          {/* Brand Col */}
+          <div className="md:col-span-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-[#D4A373] text-[#120907] flex items-center justify-center font-bold rounded-lg shadow-inner">
+                🔥
+              </div>
+              <span className="font-serif text-xl font-bold tracking-tight text-[#FAF6F2]">The Old Fire Station</span>
+            </div>
+            
+            <p className="text-xs text-[#FAF6F2]/65 leading-relaxed font-light">
+              Serving the Salford community as an welcoming meeting space, sourdough laboratory, and Lark Hill tasting cellar. Built inside the historic Victorian engine station house.
+            </p>
+
+            <div className="text-xs font-mono text-[#FAF6F2]/50 flex flex-col gap-2 pt-2">
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-[#D4A373] flex-shrink-0" />
+                <span>Salford Crescent, Salford, M5 4WT</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>Thurs / Fri Extended hours for pups & pints</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Opening hours Col */}
+          <div className="md:col-span-5 space-y-4">
+            <h4 className="font-serif text-xs font-bold text-[#FAF6F2] uppercase tracking-widest border-b border-[#3E2922] pb-1.5">Weekly Fire Station Schedule</h4>
+            
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs font-mono text-[#FAF6F2]/75">
+              <span className="font-bold uppercase tracking-wider text-[#FAF6F2]/45">Monday - Tuesday</span>
+              <span className="text-right">Closed (Oven Resting)</span>
+              
+              <span className="font-bold uppercase tracking-wider">Wednesday</span>
+              <span className="text-right">08:00 AM - 09:00 PM</span>
+              
+              <span className="font-bold uppercase tracking-wider">Thursday (Extended)</span>
+              <span className="text-right text-[#D4A373] font-bold">08:00 AM - 11:00 PM 🐕</span>
+              
+              <span className="font-bold uppercase tracking-wider">Friday (Extended)</span>
+              <span className="text-right text-[#D4A373] font-bold">08:00 AM - 11:00 PM 🐕</span>
+              
+              <span className="font-bold uppercase tracking-wider">Saturday</span>
+              <span className="text-right">08:00 AM - 10:00 PM</span>
+              
+              <span className="font-bold uppercase tracking-wider">Sunday</span>
+              <span className="text-right">09:00 AM - 08:00 PM</span>
+            </div>
+
+            <div className="bg-[#1B110E] p-4 border border-[#D4A373]/15 text-xs rounded-2xl leading-relaxed text-[#FAF6F2]/65">
+              <strong className="text-[#D4A373] font-serif uppercase font-bold tracking-wide block mb-1">Dog Policy Note:</strong>
+              Dogs are welcomed inside all day, every day! Thursdays and Fridays after 5:00 PM are our official canine social evenings featuring free sourdough treats.
+            </div>
+          </div>
+
+          {/* Shortcuts / links Col */}
+          <div className="md:col-span-3 space-y-4">
+            <h4 className="font-serif text-xs font-bold text-[#FAF6F2] uppercase tracking-widest border-b border-[#3E2922] pb-1.5">Useful Tidbits</h4>
+            <ul className="space-y-2 text-xs font-mono text-[#FAF6F2]/70 uppercase font-bold tracking-wider leading-none">
+              <li>
+                <button onClick={() => scrollToSection('bakery-section')} className="hover:text-[#D4A373] cursor-pointer transition-colors">
+                  Bakery Science Calculator
+                </button>
+              </li>
+              <li>
+                <button onClick={() => scrollToSection('brewery-section')} className="hover:text-[#D4A373] cursor-pointer transition-colors">
+                  Lark Hill Custom Tap
+                </button>
+              </li>
+              <li>
+                <button onClick={() => scrollToSection('cafe-section')} className="hover:text-[#D4A373] cursor-pointer transition-colors">
+                  Cafe Sourcing Manifesto
+                </button>
+              </li>
+              <li>
+                <button onClick={() => scrollToSection('order-simulator-section')} className="hover:text-[#D4A373] cursor-pointer transition-colors">
+                  Pup VIP Reservation
+                </button>
+              </li>
+            </ul>
+
+            <div className="pt-4 border-t border-[#3E2922] flex items-center gap-1.5 text-[10px] text-[#FAF6F2]/30 font-mono">
+              <span>© {new Date().getFullYear()} The Old Fire Station, Salford.</span>
+            </div>
+          </div>
+
+        </div>
+      </footer>
+
+    </div>
+  );
+}

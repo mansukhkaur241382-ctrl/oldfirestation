@@ -1,0 +1,328 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { MenuItem } from '../types';
+import { Beer, Sparkles, Flame, Droplets, Info, Play, RefreshCw, ShoppingBag } from 'lucide-react';
+
+interface BrewerySectionProps {
+  items: MenuItem[];
+  onAddToBag: (item: MenuItem) => void;
+  beerImage: string;
+}
+
+export const BrewerySection: React.FC<BrewerySectionProps> = ({
+  items,
+  onAddToBag,
+  beerImage,
+}) => {
+  const [selectedPourBeer, setSelectedPourBeer] = useState<MenuItem>(items[0] || {} as MenuItem);
+  const [isPouring, setIsPouring] = useState<boolean>(false);
+  const [pourProgress, setPourProgress] = useState<number>(0);
+  const [pourComplete, setPourComplete] = useState<boolean>(false);
+
+  const startPouring = () => {
+    if (isPouring) return;
+    setIsPouring(true);
+    setPourProgress(0);
+    setPourComplete(false);
+
+    let current = 0;
+    const interval = setInterval(() => {
+      current += 2;
+      setPourProgress(current);
+
+      if (current >= 100) {
+        clearInterval(interval);
+        setIsPouring(false);
+        setPourComplete(true);
+      }
+    }, 40); // 100 / 2 = 50 steps * 40ms = 2000ms total pour time
+  };
+
+  const getBeerLiquidColor = (beerId: string) => {
+    if (beerId.includes('porter') || beerId.includes('stout')) {
+      return 'bg-gradient-to-t from-stone-950 via-stone-900 to-amber-950'; // dark porter
+    } else if (beerId.includes('red') || beerId.includes('amber')) {
+      return 'bg-gradient-to-t from-amber-900 via-amber-800 to-amber-700'; // red rye IPA
+    } else if (beerId.includes('saison')) {
+      return 'bg-gradient-to-t from-yellow-500 via-yellow-400 to-amber-400'; // dry hazy saison
+    }
+    return 'bg-gradient-to-t from-amber-600 via-amber-500 to-yellow-400'; // golden pale ale
+  };
+
+  return (
+    <section className="py-16 border-b border-[#3E2922]" id="brewery-section">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        
+        {/* Left Column: Interactive Virtual Brewery Pub Tap */}
+        <div className="lg:col-span-5 bg-[#1B110E] border border-[#D4A373]/30 p-6 text-[#FAF6F2] rounded-3xl shadow-xl relative">
+          
+          <div className="flex items-center gap-2 mb-4">
+            <Beer className="w-5 h-5 text-[#D4A373] animate-pulse" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-[#D4A373] font-bold">Lark Hill Tap Simulator</span>
+          </div>
+
+          <h3 className="font-serif text-2xl font-bold tracking-tight mb-2 text-[#FAF6F2]">Pour a Virtual Pint</h3>
+          <p className="text-[#FAF6F2]/80 text-xs leading-relaxed mb-6 font-light">
+            Lark Hill Brewery operates right on-site behind our brick layout. Select any draft tap below, pull the handle, and watch it settle.
+          </p>
+
+          <div className="space-y-6">
+            {/* Beer Selection Buttons */}
+            <div>
+              <label className="text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4A373] block mb-2 font-bold">Select Active Tap</label>
+              <div className="grid grid-cols-2 gap-2">
+                {items.map((beer) => (
+                  <button
+                    key={beer.id}
+                    onClick={() => {
+                      if (!isPouring) {
+                        setSelectedPourBeer(beer);
+                        setPourProgress(0);
+                        setPourComplete(false);
+                      }
+                    }}
+                    disabled={isPouring}
+                    className={`p-2.5 rounded-xl text-xs font-mono text-left border transition-all cursor-pointer ${
+                      selectedPourBeer.id === beer.id
+                        ? 'bg-[#D4A373] border-[#D4A373] text-[#120907] font-bold'
+                        : 'bg-[#120907] border-[#D4A373]/20 text-[#FAF6F2]/75 hover:border-[#D4A373]/50'
+                    }`}
+                  >
+                    <div className="flex justify-between items-center gap-1">
+                      <span className="truncate">{beer.name.replace('Lark Hill ', '')}</span>
+                      <span className={`text-[10px] font-bold ${selectedPourBeer.id === beer.id ? 'text-[#120907]' : 'text-[#D4A373]'}`}>{beer.abv}%</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tap Dispenser & Gravity Glass Pint Visual Container */}
+            <div className="bg-[#120907] rounded-2xl p-6 border border-[#D4A373]/20 flex flex-col items-center justify-center relative min-h-[260px]">
+              
+              {/* Tap Handle Visual */}
+              <div className="absolute top-2 w-10 flex flex-col items-center">
+                <div className="w-4 h-12 bg-stone-800 rounded-t-sm border-x border-stone-700 relative">
+                  {/* Interactive Pull Motion */}
+                  <motion.div
+                    animate={isPouring ? { rotateX: 45, translateY: 4 } : { rotateX: 0, translateY: 0 }}
+                    style={{ originY: 1 }}
+                    className="w-4 h-10 bg-amber-600 rounded-md shadow-inner border border-amber-500 flex items-center justify-center cursor-pointer"
+                    onClick={startPouring}
+                  >
+                    <div className="w-1 h-3 bg-stone-300 rounded-full" />
+                  </motion.div>
+                </div>
+                {/* Spigot faucet spout */}
+                <div className="w-6 h-6 bg-stone-700 border-b-4 border-stone-800 mt-[-2px] relative z-20">
+                  {/* Flowing streams */}
+                  {isPouring && (
+                    <motion.div
+                      animate={{ height: 160 }}
+                      initial={{ height: 0 }}
+                      className={`absolute left-1/2 -translate-x-1/2 w-2 rounded-b-md ${
+                        selectedPourBeer.id.includes('porter') || selectedPourBeer.id.includes('stout')
+                          ? 'bg-amber-950'
+                          : 'bg-[#D4A373]'
+                      }`}
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Glass Shape Grid */}
+              <div className="mt-16 relative w-24 h-40 border-b-8 border-x-4 border-[#FAF6F2]/20 rounded-b-3xl bg-[#1B110E] overflow-hidden flex flex-col justify-end">
+                {/* Beer Liquid filling up */}
+                <div
+                  className={`w-full transition-all duration-75 ${getBeerLiquidColor(selectedPourBeer.id)}`}
+                  style={{ height: `${Math.max(0, pourProgress - 12)}%` }}
+                >
+                  {/* Internal carbonation bubbles */}
+                  {isPouring && pourProgress > 0 && (
+                    <div className="absolute inset-x-0 bottom-0 top-1/3 overflow-hidden flex justify-around opacity-40">
+                      {[1, 2, 3, 4, 5].map((b) => (
+                        <motion.div
+                          key={b}
+                          animate={{ y: [-10, -120], opacity: [0, 1, 0] }}
+                          transition={{ repeat: Infinity, duration: 1.2, delay: b * 0.2 }}
+                          className="w-1.5 h-1.5 rounded-full bg-white"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Head / Foam settle */}
+                {pourProgress > 15 && (
+                  <motion.div
+                    animate={{ height: isPouring ? 12 : 20 }}
+                    className="absolute w-full bg-[#FAF6F2] rounded-t-sm flex items-center justify-center shadow-inner"
+                    style={{ bottom: `${pourProgress - 12}%` }}
+                  >
+                    {/* Rich froth bubbles */}
+                    <div className="w-full h-full flex justify-around items-center opacity-60">
+                      <div className="w-1 h-1 rounded-full bg-stone-300" />
+                      <div className="w-1.5 h-1.5 rounded-full bg-stone-300" />
+                      <div className="w-1 h-1 rounded-full bg-stone-300" />
+                    </div>
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Action Button */}
+              <button
+                onClick={startPouring}
+                disabled={isPouring}
+                className="mt-6 w-full py-2.5 px-4 rounded-full bg-[#D4A373] text-[#120907] hover:bg-[#FAF6F2] disabled:bg-[#1B110E] text-[10px] font-mono font-bold uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md"
+                id="btn-pull-tap"
+              >
+                {isPouring ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Pouring... {pourProgress}%
+                  </>
+                ) : pourComplete ? (
+                  <>
+                    <DrinkingDogBeerBadge />
+                    Sip Fresh {selectedPourBeer.name.replace('Lark Hill ', '')}!
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    Pull Draft Tap
+                  </>
+                )}
+              </button>
+
+            </div>
+
+            {/* Description details */}
+            <AnimatePresence mode="wait">
+              {selectedPourBeer.id && (
+                <motion.div
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  key={selectedPourBeer.id}
+                  className="bg-[#120907] p-4 rounded-xl border border-[#D4A373]/20"
+                >
+                  <div className="flex justify-between items-center mb-1.5">
+                    <h4 className="text-sm font-bold text-[#D4A373] uppercase tracking-tight font-serif">{selectedPourBeer.name}</h4>
+                    <span className="text-[9px] font-mono uppercase bg-[#1B110E] px-2.5 py-1 rounded-full text-[#FAF6F2]/80 border border-[#D4A373]/15 font-bold">{selectedPourBeer.style}</span>
+                  </div>
+                  <p className="text-[11px] text-[#FAF6F2]/80 leading-relaxed font-light">{selectedPourBeer.description}</p>
+                  
+                  <div className="mt-3 grid grid-cols-2 gap-4 text-[9px] font-mono text-[#D4A373] font-bold uppercase tracking-wider">
+                    <div>
+                      <span className="text-[#FAF6F2]/40 block">ABV STRENGTH</span>
+                      <strong className="text-[#FAF6F2]">{selectedPourBeer.abv}% Vol.</strong>
+                    </div>
+                    <div>
+                      <span className="text-[#FAF6F2]/40 block">BREW-SITE CELLAR</span>
+                      <strong className="text-[#FAF6F2]">Salford (0 Carbon Miles)</strong>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+          </div>
+        </div>
+
+        {/* Right Column: Taproom Menu, Brewery Description & Background */}
+        <div className="lg:col-span-7 space-y-10">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 border border-[#D4A373]/30 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#221512] text-[#D4A373] mb-4 font-mono">
+              <Sparkles className="w-3.5 h-3.5 text-[#D4A373] animate-pulse" />
+              Lark Hill Brewery On-site
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#FAF6F2] leading-tight mb-3">
+              Hyper-Local Craft Brewery
+            </h2>
+            <p className="mt-4 text-[#FAF6F2]/80 text-sm sm:text-base font-light leading-relaxed">
+              Tucked directly inside our red-brick vault lies <strong className="text-[#D4A373] font-semibold">Lark Hill Brewery</strong>. With a 5-hectolitre brew system, we utilize circular brewing methods—substituting 20% of standard grain with stale, unsold sourdough loaves from our morning bakery. No filtering, no additives, and 100% vegan ingredients.
+            </p>
+          </div>
+
+          {/* Beer banner image in arched shape */}
+          <div className="relative border border-[#D4A373]/30 rounded-3xl overflow-hidden aspect-[16/9] group shadow-lg">
+            <img
+              src={beerImage}
+              alt="Pint of craft beer poured at the old fire station"
+              className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#120907]/90 via-transparent to-transparent flex items-end p-6">
+              <div>
+                <p className="text-[#D4A373] text-[10px] font-bold uppercase tracking-widest mb-1 font-mono">ON-SITE BREWERY</p>
+                <h4 className="text-[#FAF6F2] font-serif text-lg font-semibold">Lark Hill Barrel Tanks - Direct-to-Glass Delivery</h4>
+              </div>
+            </div>
+          </div>
+
+          {/* Active Keg Menu */}
+          <div className="space-y-6">
+            <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#FAF6F2] border-b border-[#3E2922] pb-2">Active Keg Draft Board</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {items.map((beer) => (
+                <div
+                  key={beer.id}
+                  className="bg-[#1B110E] hover:bg-[#221512] border border-[#D4A373]/20 hover:border-[#D4A373]/50 p-5 rounded-2xl flex flex-col justify-between transition-all group shadow-md"
+                  id={`brewery-item-${beer.id}`}
+                >
+                  <div>
+                    <div className="flex justify-between items-start gap-4 mb-2">
+                      <div>
+                        <h4 className="font-serif text-base font-bold text-[#FAF6F2] group-hover:text-[#D4A373] transition-colors flex items-center gap-1.5 flex-wrap">
+                          {beer.name}
+                          <span className="text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#120907] border border-[#D4A373]/20 text-[#D4A373]">Draft</span>
+                        </h4>
+                        <span className="text-[10px] text-[#FAF6F2]/50 font-mono font-bold uppercase mt-1.5 block">{beer.style} • {beer.abv}% ABV</span>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-[#D4A373]">£{beer.price.toFixed(2)}</span>
+                    </div>
+                    <p className="text-xs text-[#FAF6F2]/75 font-light leading-relaxed mb-4 mt-2">{beer.description}</p>
+                    <div className="flex flex-wrap gap-1 mb-4">
+                      {beer.tags.map((tag) => (
+                        <span key={tag} className="text-[9px] uppercase tracking-wider font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#120907] border border-[#D4A373]/20 text-[#D4A373]">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => onAddToBag(beer)}
+                    className="w-full py-2.5 bg-[#D4A373] hover:bg-[#FAF6F2] text-[#120907] cursor-pointer hover:text-[#120907] transition-all font-mono text-[10px] font-bold uppercase tracking-widest rounded-full flex items-center justify-center gap-1.5 shadow-md"
+                    id={`btn-add-brewery-${beer.id}`}
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    Reserve 4-pack / growler
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+  );
+};
+
+const DrinkingDogBeerBadge: React.FC = () => (
+  <svg 
+    xmlns="http://www.w3.org/2000/svg" 
+    viewBox="0 0 24 24" 
+    fill="none" 
+    stroke="currentColor" 
+    strokeWidth="2" 
+    strokeLinecap="round" 
+    strokeLinejoin="round" 
+    className="w-4 h-4 text-stone-950"
+  >
+    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+    <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
+    <line x1="12" x2="12" y1="19" y2="22" />
+  </svg>
+);

@@ -1,0 +1,234 @@
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { MenuItem } from '../types';
+import { Sparkles, Scale, Info, ShoppingBag } from 'lucide-react';
+
+interface BakerySectionProps {
+  items: MenuItem[];
+  onAddToBag: (item: MenuItem) => void;
+  bakeryImage: string;
+}
+
+export const BakerySection: React.FC<BakerySectionProps> = ({
+  items,
+  onAddToBag,
+  bakeryImage,
+}) => {
+  // Sourdough Calculator state
+  const [numLoaves, setNumLoaves] = useState<number>(2);
+  const [hydration, setHydration] = useState<number>(72); // 72% hydration is excellent for beginners & intermediate
+  const [flourType, setFlourType] = useState<string>('stoneground'); // stoneground or spelt or country
+
+  // Single loaf base weight is ~800g of total ingredients
+  // Formulations: 
+  // - Flour: 100% (approx 450g per loaf)
+  // - Water: Hydration% (e.g. 72% of flour = 324g)
+  // - Starter: 20% of flour (90g)
+  // - Salt: 2% of flour (9g)
+  // Total weight per loaf = 450 + 324 + 90 + 9 = 873g
+  const baseFlourPerLoaf = 460;
+  const totalFlour = baseFlourPerLoaf * numLoaves;
+  const totalWater = Math.round((totalFlour * hydration) / 100);
+  const totalStarter = Math.round(totalFlour * 0.20); 
+  const totalSalt = Math.round(totalFlour * 0.02);
+  const totalBakedWeight = Math.round((totalFlour + totalWater + totalStarter + totalSalt) / 1000 * 10) / 10;
+
+  return (
+    <section className="py-16 border-b border-[#3E2922]" id="bakery-section">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        
+        {/* Left Column: Sourdough Philosophy, Image & Menu */}
+        <div className="lg:col-span-7 space-y-10">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 border border-[#D4A373]/30 rounded-full text-[10px] font-bold uppercase tracking-widest bg-[#221512] text-[#D4A373] mb-4 font-mono">
+              <Sparkles className="w-3.5 h-3.5 text-[#D4A373] animate-pulse" />
+              Artisan Baker's Counter
+            </div>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#FAF6F2] leading-tight mb-3">
+              36-Hour Sourdough Bakery
+            </h2>
+            <p className="mt-4 text-[#FAF6F2]/80 text-sm sm:text-base font-light leading-relaxed">
+              Every loaf is fermented using our wild Salford yeast culture, cultivated in 2018 in this historic brick building. Baked daily at dawn in our custom brick-deck hearth, our breads use nothing but unbleached organic grain, crystal soft water, and unrefined sea salt.
+            </p>
+          </div>
+
+          {/* Sourdough banner image in arched shape */}
+          <div className="relative border border-[#D4A373]/30 rounded-3xl overflow-hidden aspect-[16/9] group shadow-lg">
+            <img
+              src={bakeryImage}
+              alt="Crisp blistered sourdough crumb"
+              className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-700"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#120907]/90 via-transparent to-transparent flex items-end p-6">
+              <div>
+                <p className="text-[#D4A373] text-[10px] font-bold uppercase tracking-widest mb-1 font-mono">HEARTH FIRES</p>
+                <h4 className="text-[#FAF6F2] font-serif text-lg font-semibold">Baked Fresh Daily at 5:00 AM</h4>
+              </div>
+            </div>
+          </div>
+
+          {/* Bakery Menu Items */}
+          <div className="space-y-6">
+            <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#FAF6F2] border-b border-[#3E2922] pb-2">Today's Oven Counter</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-[#1B110E] hover:bg-[#221512] border border-[#D4A373]/20 hover:border-[#D4A373]/50 p-5 rounded-2xl flex flex-col justify-between transition-all group shadow-md"
+                  id={`bakery-item-${item.id}`}
+                >
+                  <div>
+                    <div className="flex justify-between items-start gap-4 mb-2">
+                      <h4 className="font-serif text-base font-bold text-[#FAF6F2] group-hover:text-[#D4A373] transition-colors">{item.name}</h4>
+                      <span className="font-mono text-sm font-bold text-[#D4A373]">£{item.price.toFixed(2)}</span>
+                    </div>
+                    <p className="text-xs text-[#FAF6F2]/75 font-light leading-relaxed mb-4">{item.description}</p>
+                    <div className="flex flex-wrap gap-1 mb-4">
+                      {item.tags.map((tag) => (
+                        <span key={tag} className="text-[9px] uppercase tracking-wider font-mono font-bold px-2.5 py-0.5 rounded-full bg-[#120907] border border-[#D4A373]/20 text-[#D4A373]">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => onAddToBag(item)}
+                    className="w-full py-2.5 bg-[#D4A373] hover:bg-[#FAF6F2] text-[#120907] cursor-pointer hover:text-[#120907] transition-all font-mono text-[10px] font-bold uppercase tracking-widest rounded-full flex items-center justify-center gap-1.5 shadow-md"
+                    id={`btn-add-bakery-${item.id}`}
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" />
+                    Reserve collection
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Sourdough Baking Science Interactive Calculator */}
+        <div className="lg:col-span-5 bg-[#1B110E]/80 border border-[#D4A373]/30 p-6 sm:p-8 rounded-3xl relative shadow-xl">
+          
+          <div className="flex items-center gap-2 mb-4">
+            <Scale className="w-5 h-5 text-[#D4A373]" />
+            <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#FAF6F2] tracking-tight">Sourdough Science</h3>
+          </div>
+          
+          <p className="text-[#FAF6F2]/80 text-xs font-light leading-relaxed mb-6">
+            We believe in sharing the craft. Adjust the parameters below to compute the precise Baker's Percentage formulation to bake our Salford Wild loaf in your home kitchen.
+          </p>
+
+          <div className="space-y-6 bg-[#120907] p-5 rounded-2xl border border-[#D4A373]/20">
+            
+            {/* Number of Loaves selector */}
+            <div>
+              <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-wider text-[#FAF6F2]/80 mb-2">
+                <span>Bread Loaves:</span>
+                <span className="font-bold text-[#D4A373] text-xs">{numLoaves} Loaf / Loaves</span>
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {[1, 2, 3, 4, 6].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setNumLoaves(n)}
+                    className={`py-1.5 rounded-md text-xs font-mono font-bold border transition-colors cursor-pointer ${
+                      numLoaves === n
+                        ? 'bg-[#D4A373] border-[#D4A373] text-[#120907]'
+                        : 'bg-transparent border-[#D4A373]/20 hover:border-[#D4A373] text-[#FAF6F2]'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Hydration Slider */}
+            <div>
+              <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-wider text-[#FAF6F2]/80 mb-2">
+                <span>Hydration Level:</span>
+                <span className="font-bold text-[#D4A373] text-sm">{hydration}%</span>
+              </div>
+              <input
+                type="range"
+                min="65"
+                max="82"
+                value={hydration}
+                onChange={(e) => setHydration(parseInt(e.target.value))}
+                className="w-full h-1.5 bg-[#1B110E] accent-[#D4A373] cursor-pointer appearance-none rounded-full"
+              />
+              <div className="flex justify-between text-[9px] font-mono uppercase font-bold tracking-wider text-[#FAF6F2]/50 mt-1">
+                <span>65% (Dense)</span>
+                <span>80%+ (Open)</span>
+              </div>
+            </div>
+
+            {/* Flour Select */}
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-[#FAF6F2]/80 block mb-2">Heritage Flour Blend:</span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setFlourType('stoneground')}
+                  className={`px-3 py-2 text-xs font-mono border rounded-lg text-left transition-colors cursor-pointer ${
+                    flourType === 'stoneground'
+                      ? 'border-[#D4A373] bg-[#1B110E] text-[#D4A373] font-bold'
+                      : 'border-[#D4A373]/20 text-[#FAF6F2]/70 hover:border-[#D4A373]'
+                  }`}
+                >
+                  🌾 Country Blend
+                </button>
+                <button
+                  onClick={() => setFlourType('spelt')}
+                  className={`px-3 py-2 text-xs font-mono border rounded-lg text-left transition-colors cursor-pointer ${
+                    flourType === 'spelt'
+                      ? 'border-[#D4A373] bg-[#1B110E] text-[#D4A373] font-bold'
+                      : 'border-[#D4A373]/20 text-[#FAF6F2]/70 hover:border-[#D4A373]'
+                  }`}
+                >
+                  🌾 Spelt blend
+                </button>
+              </div>
+            </div>
+
+            {/* Scientific Formulas Output */}
+            <div className="border-t border-[#D4A373]/20 pt-4 space-y-2">
+              <div className="flex justify-between items-center py-1 font-mono text-xs text-[#FAF6F2]/80 font-light">
+                <span>Organic Flour (100%)</span>
+                <span className="font-bold text-[#FAF6F2] text-right">{totalFlour} g</span>
+              </div>
+              <div className="flex justify-between items-center py-1 font-mono text-xs text-[#FAF6F2]/80 font-light">
+                <span>Filtered Water ({hydration}%)</span>
+                <span className="font-bold text-[#FAF6F2] text-right">{totalWater} g</span>
+              </div>
+              <div className="flex justify-between items-center py-1 font-mono text-xs text-[#FAF6F2]/80 font-light">
+                <span>Wild Culture (20%)</span>
+                <span className="font-bold text-[#FAF6F2] text-right">{totalStarter} g</span>
+              </div>
+              <div className="flex justify-between items-center py-1 font-mono text-xs text-[#FAF6F2]/80 font-light">
+                <span>Fine Sea Salt (2%)</span>
+                <span className="font-bold text-[#FAF6F2] text-right">{totalSalt} g</span>
+              </div>
+              
+              <div className="border-t border-dashed border-[#D4A373]/30 pt-4 flex justify-between items-center">
+                <span className="font-serif uppercase tracking-tight text-[#FAF6F2] text-xs">Pre-baked Weight:</span>
+                <span className="font-bold text-[#D4A373] font-mono text-lg">{totalBakedWeight} kg</span>
+              </div>
+            </div>
+
+            {/* Baker tip */}
+            <div className="bg-[#1B110E] p-3.5 border border-[#D4A373]/20 rounded-xl flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-[#D4A373] flex-shrink-0 mt-0.5" />
+              <p className="text-[11px] text-[#FAF6F2]/90 font-light leading-relaxed">
+                {hydration >= 76 
+                  ? "At 76%+ hydration, bulking needs careful coil folds every 45 mins to stretch gluten bonds."
+                  : "Excellent hydration level! This yields easy hand-shaping and gorgeous sourdough blisters."}
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+  );
+};
